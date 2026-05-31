@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나의 사랑의 언어 검사</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #f5f4f0; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+  .wrap { max-width: 600px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header h1 { font-size: 22px; font-weight: 600; margin-bottom: 0.5rem; }
+  .header p { font-size: 14px; color: #666; line-height: 1.7; }
+  .progress-bar { height: 3px; background: #ddd; border-radius: 2px; margin-bottom: 0.4rem; }
+  .progress-fill { height: 3px; background: #1a1a1a; border-radius: 2px; transition: width 0.4s ease; }
+  .progress-label { font-size: 12px; color: #999; text-align: right; margin-bottom: 1.25rem; }
+  .question-card { background: #fff; border: 1px solid #e8e6e0; border-radius: 16px; padding: 1.5rem; margin-bottom: 0.75rem; }
+  .question-num { font-size: 12px; color: #aaa; margin-bottom: 0.6rem; }
+  .question-text { font-size: 15px; font-weight: 600; line-height: 1.65; margin-bottom: 1.25rem; color: #1a1a1a; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option-btn { background: #f5f4f0; border: 1.5px solid transparent; border-radius: 10px; padding: 0.875rem 1.125rem; font-size: 14px; color: #1a1a1a; cursor: pointer; text-align: left; line-height: 1.55; transition: all 0.15s; width: 100%; font-family: inherit; }
+  .option-btn:hover { background: #eee; }
+  .option-btn.selected { background: #fff; border-color: #1a1a1a; font-weight: 600; }
+  .shake { animation: shake 0.4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .warn { font-size: 13px; color: #E24B4A; text-align: center; margin-top: 0.75rem; min-height: 20px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; gap: 8px; }
+  .prev-btn { border: 1px solid #ccc; background: transparent; border-radius: 10px; padding: 0.7rem 1.25rem; font-size: 14px; cursor: pointer; color: #555; transition: all 0.15s; font-family: inherit; }
+  .prev-btn:hover { background: #eee; }
+  .prev-btn:disabled { opacity: 0.3; cursor: default; }
+  .next-btn { background: #1a1a1a; color: #fff; border: none; border-radius: 10px; padding: 0.7rem 1.5rem; font-size: 14px; cursor: pointer; transition: all 0.15s; font-family: inherit; font-weight: 600; }
+  .next-btn:hover { background: #333; }
+
+  .result { display: none; }
+  .result-header { text-align: center; margin-bottom: 2rem; }
+  .lang-badge { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 1rem; }
+  .result-title { font-size: 22px; font-weight: 700; margin-bottom: 0.4rem; }
+  .result-sub { font-size: 14px; margin-bottom: 0.25rem; }
+  .score-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 1.5rem; }
+  .score-row { background: #fff; border: 1px solid #e8e6e0; border-radius: 12px; padding: 0.75rem 1rem; display: flex; align-items: center; gap: 12px; }
+  .score-icon { font-size: 20px; width: 28px; text-align: center; }
+  .score-name { font-size: 13px; font-weight: 600; min-width: 90px; }
+  .score-bar-wrap { flex: 1; height: 6px; background: #eee; border-radius: 3px; }
+  .score-bar { height: 6px; border-radius: 3px; transition: width 0.6s ease; }
+  .score-num { font-size: 12px; color: #888; min-width: 24px; text-align: right; }
+  .section-card { background: #fff; border: 1px solid #e8e6e0; border-radius: 16px; padding: 1.25rem; margin-bottom: 0.75rem; }
+  .section-title { font-size: 11px; font-weight: 600; color: #999; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .section-content { font-size: 15px; color: #1a1a1a; line-height: 1.75; }
+  .tag-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.75rem; }
+  .tag { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: #f5f4f0; color: #666; border: 1px solid #e0dedd; }
+  .retry-btn { width: 100%; margin-top: 1rem; border: 1px solid #ccc; background: transparent; border-radius: 10px; padding: 0.75rem; font-size: 14px; cursor: pointer; color: #555; font-family: inherit; transition: all 0.15s; }
+  .retry-btn:hover { background: #eee; }
+
+  @media (max-width: 480px) {
+    body { padding: 1rem 0.75rem; }
+    .header h1 { font-size: 20px; }
+    .question-text { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="quiz-section">
+    <div class="header">
+      <h1>나의 사랑의 언어 검사</h1>
+      <p>두 문장 중 나에게 더 가깝게 느껴지는 것을 선택해주세요.<br>정답은 없으며 평소의 솔직한 마음을 골라주세요.</p>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+    <div class="progress-label" id="progress-label">1 / 30</div>
+    <div id="question-area"></div>
+    <div class="warn" id="warn-msg"></div>
+    <div class="nav">
+      <button class="prev-btn" id="prev-btn" onclick="prevQ()" disabled>이전</button>
+      <button class="next-btn" id="next-btn" onclick="nextQ()">다음</button>
+    </div>
+  </div>
+
+  <div class="result" id="result-section">
+    <div class="result-header">
+      <div class="lang-badge" id="res-badge"></div>
+      <div class="result-title" id="res-title"></div>
+      <div class="result-sub" id="res-sub"></div>
+    </div>
+    <div class="score-grid" id="score-grid"></div>
+    <div id="res-content"></div>
+    <button class="retry-btn" onclick="restart()">다시 검사하기</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // W-T (3회)
+  { a: { label: "W", text: "누군가 '정말 잘했어', '네가 있어서 든든해'라고 말해줄 때 마음이 따뜻해진다" }, b: { label: "T", text: "바쁜 상대가 나를 위해 시간을 내줄 때 사랑받는다고 느낀다" } },
+  { a: { label: "W", text: "내 노력이나 결과물에 대해 구체적으로 칭찬받고 싶다" }, b: { label: "T", text: "같이 산책하거나 드라이브하는 등 함께하는 시간 자체가 소중하다" } },
+  { a: { label: "T", text: "연락이 뜸해도 만났을 때 온전히 집중해주면 관계가 유지되는 느낌이다" }, b: { label: "W", text: "상대가 내 말을 끝까지 들어주고 공감해줄 때 깊이 연결된 느낌이 든다" } },
+  // W-G (3회)
+  { a: { label: "W", text: "격려와 응원의 말을 들으면 자신감이 생긴다" }, b: { label: "G", text: "여행지에서 나를 떠올리며 가져온 기념품이 소중하다" } },
+  { a: { label: "G", text: "선물의 크기보다 '나를 생각했다'는 마음 자체가 소중하다" }, b: { label: "W", text: "나의 의견이나 결정을 존중해주고 지지해줄 때 힘이 난다" } },
+  { a: { label: "G", text: "내가 원하던 것을 기억해뒀다가 선물로 줄 때 크게 감동받는다" }, b: { label: "W", text: "힘든 상황에서도 '잘 해낼 수 있어'라는 말을 들으면 다시 힘이 난다" } },
+  // W-A (3회)
+  { a: { label: "A", text: "내가 부탁하지 않았는데도 먼저 도와주는 사람이 고맙다" }, b: { label: "W", text: "진심 어린 칭찬 한마디가 어떤 선물보다 기억에 남는다" } },
+  { a: { label: "A", text: "내가 피곤할 때 집안일을 대신 해주면 사랑받는다고 느낀다" }, b: { label: "W", text: "'네 덕분이야', '고마워'라는 말을 들을 때 보람을 느낀다" } },
+  { a: { label: "W", text: "내가 고민을 털어놓았을 때 조언보다 공감해주는 말이 더 위로가 된다" }, b: { label: "A", text: "내가 아플 때 아무 말 없이 필요한 것을 챙겨주는 사람이 좋다" } },
+  // W-S (3회)
+  { a: { label: "W", text: "상대가 나를 다른 사람에게 자랑스럽게 소개할 때 뿌듯하다" }, b: { label: "S", text: "힘든 하루 끝에 안아주는 것만으로 위로가 된다" } },
+  { a: { label: "S", text: "슬프거나 억울할 때 말없이 안아주는 것이 어떤 위로보다 낫다" }, b: { label: "W", text: "사람들 앞에서 나를 칭찬해주거나 자랑해줄 때 기분이 좋다" } },
+  { a: { label: "W", text: "나의 사소한 변화도 알아채고 말로 표현해주는 사람이 좋다" }, b: { label: "S", text: "오래 이야기한 뒤 자연스럽게 손을 잡거나 기대는 게 편안하다" } },
+  // T-G (3회)
+  { a: { label: "T", text: "대화하면서 온전히 나에게 집중해주는 사람에게 특별함을 느낀다" }, b: { label: "G", text: "나를 생각하며 고른 선물은 아무리 작아도 감동적이다" } },
+  { a: { label: "G", text: "내가 좋아하는 것을 기억하고 깜짝 선물로 표현해줄 때 감동받는다" }, b: { label: "T", text: "서두르지 않고 천천히 대화하며 같이 시간을 보내는 게 좋다" } },
+  { a: { label: "T", text: "함께 요리하거나 취미를 같이 즐기는 시간이 특별하게 느껴진다" }, b: { label: "G", text: "내 취향을 오래 기억했다가 딱 맞는 선물을 줄 때 감동이 크다" } },
+  // T-A (3회)
+  { a: { label: "T", text: "단둘이 오롯이 집중하는 시간이 어떤 것보다 특별하게 느껴진다" }, b: { label: "A", text: "말하지 않아도 내가 필요한 걸 먼저 알아서 해주는 사람이 좋다" } },
+  { a: { label: "A", text: "내가 지쳐있을 때 밥을 챙겨주거나 심부름을 해주는 것이 사랑이다" }, b: { label: "T", text: "함께 있을 때 딴짓 없이 온전히 나와 함께 있어주는 것이 좋다" } },
+  { a: { label: "A", text: "내가 실수했을 때 대신 수습해주거나 함께 해결해주는 사람이 든든하다" }, b: { label: "T", text: "밥을 먹거나 차를 마실 때 핸드폰 없이 온전히 대화하는 게 즐겁다" } },
+  // T-S (3회)
+  { a: { label: "T", text: "함께 있는 동안 폰을 내려놓고 나에게 집중해주길 바란다" }, b: { label: "S", text: "슬플 때 곁에 앉아 손을 잡아주는 것이 가장 큰 위로다" } },
+  { a: { label: "T", text: "바쁜 일정 중에도 나를 만나러 시간을 내주는 것이 감동이다" }, b: { label: "S", text: "기쁜 일이 있을 때 손을 잡거나 하이파이브 하는 게 기분 좋다" } },
+  { a: { label: "T", text: "특별한 계획 없이 그냥 같이 있는 시간도 충분히 의미 있게 느껴진다" }, b: { label: "S", text: "피곤하거나 아플 때 곁에서 등을 쓸어주면 마음까지 낫는 것 같다" } },
+  // G-A (3회)
+  { a: { label: "G", text: "선물을 받을 때 '이걸 나를 위해 골랐구나'라는 마음이 느껴진다" }, b: { label: "A", text: "내가 힘들 때 직접 나서서 문제를 해결해주는 사람이 믿음직하다" } },
+  { a: { label: "A", text: "이사나 큰일이 있을 때 직접 와서 도와주는 사람이 진짜 내 편이다" }, b: { label: "G", text: "특별한 이유 없어도 '생각나서 샀어'라는 말과 함께 받는 선물이 설렌다" } },
+  { a: { label: "G", text: "내 생일이나 기념일을 기억하고 선물로 마음을 전해줄 때 감동받는다" }, b: { label: "A", text: "내가 원하는 것을 말하기 전에 먼저 챙겨주는 사람이 고맙다" } },
+  // G-S (3회)
+  { a: { label: "G", text: "특별한 날이 아니어도 작은 선물을 받으면 마음이 설렌다" }, b: { label: "S", text: "힘들 때 어깨를 토닥여주거나 손을 잡아주면 위로가 된다" } },
+  { a: { label: "S", text: "대화할 때 자연스럽게 어깨에 손을 얹거나 토닥여주면 편안하다" }, b: { label: "G", text: "'이거 보니까 네 생각났어'라며 건네는 작은 선물이 마음을 울린다" } },
+  { a: { label: "S", text: "피곤하거나 아플 때 곁에서 등을 쓸어주면 마음까지 낫는 것 같다" }, b: { label: "G", text: "이유 없이 건네는 작은 간식이나 꽃 한 송이에 마음이 녹는다" } },
+  // A-S (3회)
+  { a: { label: "S", text: "반갑게 만날 때 포옹해주는 것이 말보다 더 크게 다가온다" }, b: { label: "A", text: "내가 바쁠 때 묵묵히 옆에서 도와주는 사람이 사랑스럽다" } },
+  { a: { label: "S", text: "오랜만에 만났을 때 반갑게 안아주는 것이 자연스럽고 좋다" }, b: { label: "A", text: "상대가 내 짐을 들어주거나 먼저 챙겨줄 때 마음이 따뜻해진다" } },
+  { a: { label: "A", text: "내가 바쁠 때 알아서 연락이나 준비를 대신 해주는 사람이 고맙다" }, b: { label: "S", text: "헤어질 때 오래 안아주거나 손을 꼭 잡아주면 더 오래 기억된다" } }
+];
+
+const langInfo = {
+  W: {
+    name: "인정하는 말",
+    icon: "💬",
+    color: "#7C3AED",
+    bg: "#EDE9FE",
+    bar: "#7C3AED",
+    keywords: ["칭찬", "격려", "감사 표현", "지지", "인정"],
+    desc: "말 한마디에 큰 힘을 얻는 유형이에요. 진심 어린 칭찬과 격려, 감사의 표현이 마음 깊이 닿아요. 단순한 말도 누군가에게 얼마나 큰 힘이 되는지를 잘 알아요.",
+    give: "오늘 함께하는 사람에게 진심 어린 말 한마디를 건네보세요. '고마워', '잘했어', '네가 있어서 든든해' — 작은 말이 큰 사랑이 돼요.",
+    receive: "나는 말로 사랑을 받을 때 가장 충전돼요. 주변 사람들에게 내가 어떤 말에 힘을 얻는지 자연스럽게 알려줘도 좋아요."
+  },
+  T: {
+    name: "함께하는 시간",
+    icon: "⏱️",
+    color: "#0369A1",
+    bg: "#E0F2FE",
+    bar: "#0369A1",
+    keywords: ["집중", "동행", "온전한 현재", "단둘이", "눈 맞춤"],
+    desc: "함께 있는 시간의 질을 중요하게 여기는 유형이에요. 폰을 내려놓고 온전히 나에게 집중해주는 것, 같이 산책하거나 대화하는 평범한 순간이 가장 큰 사랑으로 느껴져요.",
+    give: "오늘 소중한 사람과 함께할 때 폰을 잠시 내려놓고 온전히 그 순간에 집중해보세요. 함께 있는 것 자체가 선물이에요.",
+    receive: "나는 누군가와 온전히 함께하는 시간에서 사랑을 느껴요. 짧아도 집중된 시간이 긴 시간보다 훨씬 소중하게 다가와요."
+  },
+  G: {
+    name: "선물",
+    icon: "🎁",
+    color: "#B45309",
+    bg: "#FEF3C7",
+    bar: "#B45309",
+    keywords: ["마음의 표현", "기억", "깜짝 선물", "세심함", "감동"],
+    desc: "선물을 통해 '나를 생각했구나'라는 마음을 받는 유형이에요. 선물의 크기나 가격보다 '나를 떠올렸다'는 그 마음 자체가 감동으로 다가와요. 세심한 관심에 크게 움직여요.",
+    give: "오늘 누군가를 생각하며 작은 것을 준비해보세요. 음료 한 잔, 좋아하는 과자, 메모 한 장도 충분해요. 마음이 담기면 선물이 돼요.",
+    receive: "나는 선물에서 사랑을 느껴요. 비싸지 않아도 '나를 생각했다'는 마음이 담겨 있으면 그걸로 충분해요."
+  },
+  A: {
+    name: "봉사",
+    icon: "🤝",
+    color: "#065F46",
+    bg: "#D1FAE5",
+    bar: "#065F46",
+    keywords: ["섬김", "먼저 챙김", "실질적 도움", "행동", "배려"],
+    desc: "말보다 행동으로 사랑을 느끼는 유형이에요. 내가 말하지 않아도 먼저 챙겨주고, 힘들 때 직접 나서서 도와주는 것이 가장 큰 사랑으로 다가와요. 섬김을 통해 관계가 깊어져요.",
+    give: "오늘 주변 사람에게 말하지 않고 먼저 도움의 손을 내밀어보세요. 짐을 들어주거나, 식사를 챙겨주거나, 할 일을 대신 해주는 것이 사랑의 언어예요.",
+    receive: "나는 행동으로 표현되는 사랑에 감동받아요. 누군가 나를 위해 직접 움직여줄 때 가장 크게 사랑받는다고 느껴요."
+  },
+  S: {
+    name: "스킨십",
+    icon: "🤗",
+    color: "#9D174D",
+    bg: "#FCE7F3",
+    bar: "#9D174D",
+    keywords: ["따뜻함", "포옹", "손잡기", "신체 접촉", "안정감"],
+    desc: "따뜻한 신체 접촉에서 사랑과 안정감을 느끼는 유형이에요. 포옹, 손잡기, 어깨를 토닥이는 것처럼 작은 신체 접촉이 말보다 더 크게 마음을 전해줘요. 가까움이 곧 사랑이에요.",
+    give: "오늘 만나는 사람에게 따뜻한 악수나 가벼운 어깨 토닥임으로 마음을 전해보세요. 작은 접촉이 큰 위로가 될 수 있어요.",
+    receive: "나는 따뜻한 신체 접촉에서 사랑을 느껴요. 힘들 때 안아주는 것, 기쁠 때 손을 잡아주는 것이 어떤 말보다 크게 다가와요."
+  }
+};
+
+let answers = {};
+let current = 0;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const shuffledQ = questions.map(q => {
+  const opts = shuffle([q.a, q.b]);
+  return { opts };
+});
+
+function renderQ() {
+  const q = shuffledQ[current];
+  const total = questions.length;
+  document.getElementById('progress').style.width = ((current / total) * 100) + '%';
+  document.getElementById('progress-label').textContent = (current + 1) + ' / ' + total;
+  document.getElementById('warn-msg').textContent = '';
+
+  let html = `<div class="question-card" id="qcard">
+    <div class="question-num">문항 ${current + 1} — 더 가깝게 느껴지는 것을 선택해주세요</div>
+    <div class="options">`;
+
+  q.opts.forEach(opt => {
+    const sel = answers[current] === opt.label ? 'selected' : '';
+    html += `<button class="option-btn ${sel}" onclick="selectOpt('${opt.label}')">${opt.text}</button>`;
+  });
+
+  html += `</div></div>`;
+  document.getElementById('question-area').innerHTML = html;
+  document.getElementById('prev-btn').disabled = current === 0;
+  document.getElementById('next-btn').textContent = current === total - 1 ? '결과 보기' : '다음';
+}
+
+function selectOpt(label) {
+  answers[current] = label;
+  document.getElementById('warn-msg').textContent = '';
+  renderQ();
+}
+
+function nextQ() {
+  if (!answers[current]) {
+    document.getElementById('warn-msg').textContent = '답변을 선택해주세요.';
+    const card = document.getElementById('qcard');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    return;
+  }
+  if (current < questions.length - 1) {
+    current++;
+    renderQ();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    showResult();
+  }
+}
+
+function prevQ() {
+  if (current > 0) { current--; renderQ(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+}
+
+function showResult() {
+  const scores = { W: 0, T: 0, G: 0, A: 0, S: 0 };
+  Object.values(answers).forEach(v => scores[v]++);
+  const max = Math.max(...Object.values(scores));
+  const tops = Object.keys(scores).filter(k => scores[k] === max);
+
+  document.getElementById('quiz-section').style.display = 'none';
+  const res = document.getElementById('result-section');
+  res.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // 공동 1위 처리: 배지/타이틀/서브 영역
+  const badge = document.getElementById('res-badge');
+  const resTitle = document.getElementById('res-title');
+  const resSub = document.getElementById('res-sub');
+
+  if (tops.length === 1) {
+    const info = langInfo[tops[0]];
+    badge.style.background = info.bg;
+    badge.textContent = info.icon;
+    resTitle.textContent = info.name;
+    resSub.textContent = '나의 주된 사랑의 언어';
+    resSub.style.color = info.color;
+  } else {
+    // 공동 1위
+    badge.style.background = '#f5f4f0';
+    badge.style.fontSize = '22px';
+    badge.style.letterSpacing = '2px';
+    badge.textContent = tops.map(k => langInfo[k].icon).join('');
+    resTitle.textContent = tops.map(k => langInfo[k].name).join(' · ');
+    resTitle.style.fontSize = tops.length >= 3 ? '17px' : '19px';
+    resSub.textContent = `공동 1위 — 나의 사랑의 언어 (${tops.length}가지)`;
+    resSub.style.color = '#555';
+  }
+
+  // 점수 바: 분모는 각 언어의 최대 가능 점수 (문항 수 / 5 * 2 = 최대치이지만 실제론 선택 기반이므로 전체 문항수로 계산)
+  // 퍼센트는 "전체 30문항 중 몇 번 선택됐나"가 아니라 "최고점 대비" 로 표시
+  const maxPossible = Math.ceil(questions.length * 2 / 5); // 각 언어 최대 가능 점수 (균등 배분 가정)
+  const order = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  let scoreHtml = '';
+  order.forEach(([k, v]) => {
+    const inf = langInfo[k];
+    const pct = Math.round((v / maxPossible) * 100);
+    const isTied = tops.includes(k) && tops.length > 1;
+    const isTop = tops.includes(k);
+    scoreHtml += `<div class="score-row" style="${isTop ? 'border-color:' + inf.color + ';' : ''}">
+      <div class="score-icon">${inf.icon}</div>
+      <div class="score-name" style="color:${inf.color}">${inf.name}${isTied ? ' 🏅' : isTop ? ' 🥇' : ''}</div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:${Math.min(pct,100)}%;background:${inf.bar}"></div></div>
+      <div class="score-num">${v}점</div>
+    </div>`;
+  });
+  document.getElementById('score-grid').innerHTML = scoreHtml;
+
+  // 설명 섹션: 공동 1위면 모두 표시
+  let contentHtml = '';
+  tops.forEach(topKey => {
+    const info = langInfo[topKey];
+    contentHtml += `
+      <div class="section-card" style="border-color:${info.color}20">
+        ${tops.length > 1 ? `<div class="section-title" style="color:${info.color}">${info.icon} ${info.name}</div>` : ''}
+        <div class="section-title">나는 어떤 사람인가요</div>
+        <div class="section-content">${info.desc}
+          <div class="tag-wrap">${info.keywords.map(kw => `<span class="tag">${kw}</span>`).join('')}</div>
+        </div>
+      </div>
+      <div class="section-card">
+        ${tops.length > 1 ? `<div style="font-size:12px;font-weight:600;color:${info.color};margin-bottom:4px">${info.icon} ${info.name}</div>` : ''}
+        <div class="section-title">내가 사랑을 주는 방법</div>
+        <div class="section-content">${info.give}</div>
+      </div>
+      <div class="section-card">
+        ${tops.length > 1 ? `<div style="font-size:12px;font-weight:600;color:${info.color};margin-bottom:4px">${info.icon} ${info.name}</div>` : ''}
+        <div class="section-title">내가 사랑을 받는 방법</div>
+        <div class="section-content">${info.receive}</div>
+      </div>`;
+  });
+  document.getElementById('res-content').innerHTML = contentHtml;
+}
+
+function restart() {
+  answers = {};
+  current = 0;
+  document.getElementById('result-section').style.display = 'none';
+  document.getElementById('quiz-section').style.display = 'block';
+  renderQ();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+renderQ();
+</script>
+</body>
+</html>
